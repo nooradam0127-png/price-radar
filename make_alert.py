@@ -26,33 +26,51 @@ def money(value):
 
 
 def collect(conn, now):
+    """The same four rules the crawl's change report prints, kept in step with it."""
     events = []
     products = conn.execute(
         "SELECT id, store, url, model_raw, name FROM products ORDER BY store, id").fetchall()
     for row in products:
         analysis = verdict_mod.analyze(conn, row["id"], now)
         model = row["model_raw"] or row["name"] or "-"
+        snaps = conn.execute(
+            "SELECT day, captured_at, price, availability FROM snapshots"
+            " WHERE product_id=? ORDER BY captured_at", (row["id"],)).fetchall()
+        if len(snaps) < 2:
+            continue
+        last, prev = snaps[-1], snaps[-2]
+        sellers = analysis.get("sellers") or []
+        found = []
         for seller in analysis.get("same_seller_moves") or []:
             pct = seller.get("change_pct")
             if pct is None or abs(pct) < 3:
                 continue
-            events.append({
-                "store": row["store"], "model": model, "seller": seller["seller"],
-                "what": "price moved %+.1f%% at the same seller" % pct,
-                "old": seller.get("prev_price"), "new": seller.get("last_price"),
-                "in_stock": seller.get("in_stock"), "url": row["url"],
-            })
-        for seller in analysis.get("sellers") or []:
+            found.append((seller["seller"], "price moved %+.1f%% at the same seller" % pct,
+                          seller.get("prev_price"), seller.get("last_price"),
+                          seller.get("in_stock")))
+        for seller in sellers:
             if seller.get("prev_in_stock") is None:
                 continue
             if bool(seller["prev_in_stock"]) == bool(seller["in_stock"]):
                 continue
-            events.append({
-                "store": row["store"], "model": model, "seller": seller["seller"],
-                "what": "stock changed", "old": seller.get("prev_price"),
-                "new": seller.get("last_price"), "in_stock": seller["in_stock"],
-                "url": row["url"],
-            })
+            found.append((seller["seller"], "stock changed", seller.get("prev_price"),
+                          seller.get("last_price"), seller["in_stock"]))
+        if not sellers and last["price"] and prev["price"]:
+            move = (last["price"] / prev["price"] - 1) * 100
+            if abs(move) >= 3:
+                found.append(("-", "price moved %+.1f%%" % move, prev["price"],
+                              last["price"], last["availability"] != "out_of_stock"))
+        if not sellers and (last["availability"] or "") != (prev["availability"] or ""):
+            found.append(("-", "stock changed", prev["price"], last["price"],
+                          last["availability"] != "out_of_stock"))
+        if (analysis.get("not_buyable") and (prev["availability"] or "") != "out_of_stock"
+                and not any("stock" in what for _, what, _, _, _ in found)):
+            found.append(("-", "no buyable offer at this reading", prev["price"],
+                          last["price"], False))
+        for seller, what, old, new, in_stock in found:
+            events.append({"store": row["store"], "model": model, "seller": seller,
+                           "what": what, "old": old, "new": new,
+                           "in_stock": in_stock, "url": row["url"]})
     return events
 
 
