@@ -1,0 +1,6 @@
+# Raya Shop: listing pages are client-rendered, so product URLs are seeded here.
+https://www.rayashop.com/en/lg-thinq-digital-front-load-full-automatic-washing-machine-with-inverter-technology-9-kg-platinum-silver-f4y2vygyp
+https://www.rayashop.com/en/philips-series-3000-air-fryer-41-liter-1400-watt-black-hd920091-international-warranty-21u
+https://www.rayashop.com/en/samsung-galaxy-a56-dual-sim-256gb-8gb-ram-5g-awesome-graphite-13
+https://www.rayashop.com/ar/nuvira-granite-cookware-set-17-pieces-black-10
+https://www.rayashop.com/ar/sharp-dual-digital-air-fryer-8-liter-1800-watt-stainless-steel-kf-df80rt-ek2-1-195150-talaat-92c18f9d

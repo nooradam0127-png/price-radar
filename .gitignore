@@ -1,0 +1,4 @@
+# raw page cache: disposable, never committed
+data/cache/
+__pycache__/
+*.pyc

@@ -1,0 +1,43 @@
+name: price radar
+
+on:
+  schedule:
+    - cron: "5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: price-radar
+  cancel-in-progress: false
+
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the price log
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Read the tracked listings
+        run: python3 daily_check.py
+
+      - name: Commit the price log
+        run: |
+          set -e
+          git config user.name "price-radar-bot"
+          git config user.email "price-radar-bot@users.noreply.github.com"
+          git add -A data/price_radar.sqlite3
+          if git diff --cached --quiet; then
+            echo "no new readings to commit"
+            exit 0
+          fi
+          git commit -m "price log $(date -u +%Y-%m-%dT%H:%MZ)"
+          git pull --rebase --autostash origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
