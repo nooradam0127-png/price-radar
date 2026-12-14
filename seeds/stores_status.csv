@@ -1,0 +1,14 @@
+store,status,tracked_listings,evidence
+btech,live,10,JSON-LD Product/Offer on the PDP; 10 listings tracked
+rayashop,live,14,"JSON-LD via the store's own GraphQL/product data; rate limited, one query at a time"
+elaraby,live,6,"GraphQL product data, Arabic query; PDP not readable by a plain client"
+jumia,live,1,"product page 200 with schema.org Product JSON-LD; homepage returns 403, product URLs work"
+vodafone,live,1,eshop.vodafone.com.eg product page 200 with JSON-LD ProductGroup + price meta
+orange,no_structured_price,0,eshop.orange.eg and shop.orange.eg answer 200 but publish no JSON-LD and no price meta; price only in rendered markup
+we,no_structured_price,0,"te.eg product page 200, 515 KB, no JSON-LD; price sits in embedded page data, needs a custom reader"
+etisalat,js_shell,0,etisalat.eg/eshop2 answers 200 with an 8.8 KB JavaScript shell and no product data
+compume,no_structured_price,0,Magento store; product page 200 but no JSON-LD and no price meta
+2b,blocked,0,robots.txt and product pages both answer 403 to this client
+amazon,blocked,0,product page answers 503 to this client; robots.txt also disallows search paths
+noon,blocked,0,connection to noon.com/egypt-en fails from this client (no response)
+dubaiphone,throttled,0,"two separate attempts, minutes apart, both answered 429"

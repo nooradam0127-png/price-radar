@@ -203,13 +203,57 @@ def from_elaraby(item=None):
     }
 
 
-EXTRACTORS = {"btech": from_btech, "rayashop": from_raya, "elaraby": from_elaraby}
+def from_generic(html):
+    """Terms published in the page text: who sells it, warranty, delivery."""
+    text = _text(html)
+    out = {
+        "seller": NOT_STATED,
+        "seller_type": NOT_STATED,
+        "seller_detail": NOT_STATED,
+        "fulfiller": NOT_STATED,
+        "warranty": NOT_STATED,
+        "warranty_provider": NOT_STATED,
+        "delivery": NOT_STATED,
+        "delivery_cost": NOT_STATED,
+        "other_offers": NOT_STATED,
+        "in_stock": None,
+        "offer_id": None,
+        "offers_count": None,
+        "lowest_other_price": None,
+        "is_first_party": None,
+        "evidence": [],
+    }
+    seller = (re.search(r"(?:Sold by|Sold By|seller:)\s*([A-Za-z0-9][A-Za-z0-9 &.\-']{1,40})", text)
+              or re.search(r"(?:يباع من|البائع)\s*[:\s]\s*([^\s][^|,]{1,40})", text))
+    if seller:
+        name = re.sub(r"\s+", " ", seller.group(1)).strip(" .:-")
+        if name and name.lower() not in ("the seller",):
+            out["seller"] = name
+            out["seller_type"] = "marketplace seller"
+            out["evidence"].append("page sold-by label")
+    warranty = (re.search(r"Warranty\s*[:\s]\s*(\d+\s*(?:Years?|Months?))", text)
+                or re.search(r"(ضمان[^,|]{0,24})", text))
+    if warranty:
+        out["warranty"] = re.sub(r"\s+", " ", warranty.group(1)).strip()
+        out["evidence"].append("page warranty label")
+    delivery = re.search(r"(Delivery|التوصيل)[^.|]{0,60}", text)
+    if delivery:
+        out["delivery"] = re.sub(r"\s+", " ", delivery.group(0)).strip()[:80]
+        out["evidence"].append("page delivery label")
+    return out
+
+
+EXTRACTORS = {"btech": from_btech, "rayashop": from_raya, "elaraby": from_elaraby,
+              "jumia": from_generic, "vodafone": from_generic, "orange": from_generic,
+              "etisalat": from_generic, "we": from_generic, "amazon": from_generic,
+              "noon": from_generic, "2b": from_generic, "dubaiphone": from_generic,
+              "compume": from_generic}
 
 
 def extract(store_slug, html, rec=None):
     fn = EXTRACTORS.get(store_slug)
     if not fn:
-        return from_elaraby()
+        return from_generic(html)
     try:
         return fn(html)
     except Exception:

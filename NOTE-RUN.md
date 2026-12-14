@@ -91,3 +91,40 @@ stops using that endpoint for the rest of the run.
   no credentials.
 * First run: `PR_SEED_LIMIT=3 python3 daily_check.py` proves the workflow end to end in
   a few seconds before turning on the full 30-listing crawl.
+
+## The thirteen stores (as tested on 14 Dec 2026)
+
+| store | status | tracked listings | what was found |
+|---|---|---|---|
+| B.TECH | live | 10 | JSON-LD Product/Offer on the product page |
+| Raya Shop | live | 14 | store's own product data; rate limited, one query at a time |
+| Elaraby Group | live | 6 | GraphQL product data; the product page itself is not readable by a plain client |
+| Jumia Egypt | live | 1 | product page 200 with schema.org Product JSON-LD (the homepage returns 403, product URLs work) |
+| Vodafone Egypt | live | 1 | eshop.vodafone.com.eg product page with JSON-LD ProductGroup and a price meta tag |
+| Orange Egypt | no structured price | 0 | eshop.orange.eg and shop.orange.eg answer 200 but publish no JSON-LD and no price meta |
+| WE Egypt | no structured price | 0 | te.eg product page 200 and 515 KB, no JSON-LD; the price is in embedded page data |
+| Etisalat e& | JavaScript shell | 0 | etisalat.eg/eshop2 answers 200 with an 8.8 KB app shell and no product data |
+| Compume | no structured price | 0 | Magento store, product page 200 but no JSON-LD and no price meta |
+| 2B | blocked | 0 | robots.txt and product pages both answer 403 to this client |
+| Amazon Egypt | blocked | 0 | product page answers 503 to this client; robots.txt also disallows search paths |
+| Noon Egypt | blocked | 0 | noon.com/egypt-en does not answer this client at all |
+| Dubai Phone | throttled | 0 | two attempts, minutes apart, both answered 429 |
+
+`seeds/stores_status.csv` carries the same table so the workflow can print it.
+
+### Adding a store that is not live yet
+The generic reader is already wired: a store needs product URLs in `seeds/tracked.csv`,
+a host mapping in `radar/stores.py` (`HOSTS`) and an entry in `radar/config.py`
+(`STORES`). The reader is JSON-LD first, then a page-text fallback for price and terms.
+Orange, WE and Compume answer with HTML that has no structured price, so each needs its
+own price selector; that is the work left for them. 2B, Amazon, Noon and Dubai Phone
+refuse this client outright, so they need a different route (a browser session) rather
+than a better parser.
+
+### Installment capture on the phone operators
+Vodafone's e-shop page and Jumia's product page both advertise installment providers in
+the page text, and the crawler records the provider list. Neither publishes plan amounts
+(monthly figure, upfront payment, total) in the server response, so the installment line
+reads `unknown - providers advertised: ...` rather than an estimate. A store that
+publishes only a monthly figure would be reported as a monthly figure with the total
+stated as unknown, never multiplied out.

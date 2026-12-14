@@ -183,6 +183,45 @@ class ElarabyStore(StoreAdapter):
 ADAPTERS = {"btech": BtechStore, "rayashop": RayaStore, "elaraby": ElarabyStore}
 
 
+class GenericStore(StoreAdapter):
+    """A store read with the same JSON-LD-first parser, seeded with product URLs.
+
+    No catalogue walk: the tracked listings come from seeds/tracked.csv. If the
+    store answers a bot with 403/429/503, that is raised so the crawl records a
+    failure instead of silently storing nothing.
+    """
+
+    def __init__(self, fetcher, slug):
+        StoreAdapter.__init__(self, fetcher)
+        self.slug = slug
+
+    def discover(self, keyword=None, limit=20):
+        raise NotImplementedError("no catalogue walk for %s: add product URLs to"
+                                  " seeds/tracked.csv" % self.slug)
+
+    def fetch_record(self, url):
+        res = self.fetcher.get(url, store=self.slug)
+        if res.error:
+            raise RuntimeError("fetch failed: %s" % res.error)
+        if res.status and res.status >= 400:
+            raise RuntimeError("store answered HTTP %s" % res.status)
+        if not res.text:
+            raise RuntimeError("empty response")
+        rec = parse.parse_product_page(res.text, url, self.slug)
+        if not rec:
+            raise RuntimeError("page not readable by this client")
+        rec["store"] = self.slug
+        return rec
+
+
+HOSTS = {
+    "jumia.com.eg": "jumia", "vodafone.com.eg": "vodafone", "orange.eg": "orange",
+    "etisalat.eg": "etisalat", "eand.com.eg": "etisalat", "te.eg": "we",
+    "amazon.eg": "amazon", "noon.com": "noon", "2b.com.eg": "2b",
+    "dubaiphone.net": "dubaiphone", "compume.com.eg": "compume",
+}
+
+
 def adapter_for(url_or_slug, fetcher):
     if url_or_slug in ADAPTERS:
         return ADAPTERS[url_or_slug](fetcher)
@@ -193,4 +232,7 @@ def adapter_for(url_or_slug, fetcher):
         return RayaStore(fetcher)
     if "elaraby" in host:
         return ElarabyStore(fetcher)
+    for suffix, slug in HOSTS.items():
+        if host == suffix or host.endswith("." + suffix) or suffix in host:
+            return GenericStore(fetcher, slug)
     raise ValueError("unknown store for %s" % url_or_slug)

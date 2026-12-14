@@ -73,13 +73,18 @@ def _from_description(text):
 
 
 def _sku_is_model(sku):
-    """A retailer-internal sku is often mixed case ("8162-Teba"); a model is not."""
+    """Only a sku that looks like a model number may stand in for one.
+
+    Retailer-internal codes are long unbroken runs ("2F7DEB2B11FC5E806A6E",
+    "AP848MP28X9QPNAFAMZ"); a model usually has a separator ("8162-Teba",
+    "HD9200/91") or is short enough to be one ("KFDF80RTEK2").
+    """
     sku = sku.strip()
-    upper = sku.upper()
-    if STRICT_MODEL.match(upper):
+    if not STRICT_MODEL.match(sku.upper()):
+        return False
+    if re.search(r"[-/._]", sku):
         return True
-    letters = [ch for ch in sku if ch.isalpha()]
-    return bool(letters) and all(ch.isupper() for ch in letters)
+    return len(sku) <= 12 and any(ch.isdigit() for ch in sku) and any(ch.isalpha() for ch in sku)
 
 
 def _from_name_tail(name):
