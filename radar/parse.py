@@ -7,7 +7,7 @@ try:                                    # optional: the stdlib path below is equ
 except Exception:                       # a clean machine may not have bs4 installed
     BeautifulSoup = None
 
-from . import identity, installments, jsonld, offers
+from . import identity, installments, jsonld, offers, selectors
 
 MODEL_TOKEN = re.compile(r"[A-Z0-9][A-Z0-9\-\(\)/\.\+]{3,}")
 
@@ -167,6 +167,21 @@ def parse_product_page(html, url, store_slug):
     """Return a normalized product record from a product page."""
     data = jsonld.best_product(html)
     text = visible_text(html)
+    if data is None or not data.get("price"):
+        # Stores that publish no structured data: read the price from their markup.
+        picked = selectors.extract(store_slug, html)
+        if picked and picked.get("price"):
+            title = re.search(r"<title>(.*?)</title>", html, re.S)
+            data = {
+                "name": unescape(title.group(1)).strip() if title else url,
+                "brand": None, "sku": None, "mpn": None, "gtin": None,
+                "price": picked["price"], "currency": "EGP",
+                "availability": picked.get("availability"), "list_price": None,
+                "url": url, "image": None, "description": None,
+                "price_evidence": "; ".join(picked.get("evidence") or []),
+                "monthly_only": picked.get("monthly_only"),
+                "selector_notes": picked.get("notes") or [],
+            }
     if data is None:
         shell = jsonld.best_product(html, allow_no_price=True)
         if shell is not None:
@@ -194,6 +209,8 @@ def parse_product_page(html, url, store_slug):
     plans, notes = installments.parse_plans(text, data.get("price") or 0.0)
     data["providers"] = providers
     data["plans"] = plans
+    if data.get("monthly_only"):
+        notes = list(notes) + list(data.get("selector_notes") or [])
     data["installment_notes"] = notes
     data["installment_status"] = installments.summarize(providers, plans, text)
     data["offer"] = offers.extract(store_slug, html, data)

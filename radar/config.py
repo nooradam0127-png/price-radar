@@ -53,13 +53,14 @@ STORES = {
                  "kind": "jsonld"},
     "orange": {"name": "Orange Egypt", "base": "https://eshop.orange.eg", "kind": "no_jsonld"},
     "etisalat": {"name": "Etisalat e& Egypt", "base": "https://www.etisalat.eg", "kind": "jsapp"},
-    "we": {"name": "WE Egypt", "base": "https://te.eg", "kind": "no_jsonld"},
+    "we": {"name": "WE Egypt", "base": "https://te.eg", "kind": "selector"},
     "amazon": {"name": "Amazon Egypt", "base": "https://www.amazon.eg", "kind": "blocked"},
     "noon": {"name": "Noon Egypt", "base": "https://www.noon.com/egypt-en", "kind": "blocked"},
     "2b": {"name": "2B", "base": "https://2b.com.eg", "kind": "blocked"},
     "dubaiphone": {"name": "Dubai Phone", "base": "https://www.dubaiphone.net",
                    "kind": "throttled"},
-    "compume": {"name": "Compume", "base": "https://compume.com.eg", "kind": "magento"},
+    "compume": {"name": "Compume", "base": "https://compume.com.eg",
+                "kind": "selector"},
 }
 
 # Local timezone for the daily snapshot bucket.

@@ -101,10 +101,10 @@ stops using that endpoint for the rest of the run.
 | Elaraby Group | live | 6 | GraphQL product data; the product page itself is not readable by a plain client |
 | Jumia Egypt | live | 1 | product page 200 with schema.org Product JSON-LD (the homepage returns 403, product URLs work) |
 | Vodafone Egypt | live | 1 | eshop.vodafone.com.eg product page with JSON-LD ProductGroup and a price meta tag |
-| Orange Egypt | no structured price | 0 | eshop.orange.eg and shop.orange.eg answer 200 but publish no JSON-LD and no price meta |
-| WE Egypt | no structured price | 0 | te.eg product page 200 and 515 KB, no JSON-LD; the price is in embedded page data |
-| Etisalat e& | JavaScript shell | 0 | etisalat.eg/eshop2 answers 200 with an 8.8 KB app shell and no product data |
-| Compume | no structured price | 0 | Magento store, product page 200 but no JSON-LD and no price meta |
+| WE Egypt | live (selector) | 1 | no JSON-LD; price read from the Liferay price block in `radar/selectors.py` |
+| Compume | live (selector) | 1 | no JSON-LD; price read from the OpenCart `cash_price` block. The page's "20 EGP/month" mini-cash figure is recorded as a monthly figure with the total unknown |
+| Orange Egypt | not readable | 0 | Angular SSR app: the served HTML has no price and no price meta, and the page bundle exposes no API base to call |
+| Etisalat e& | not readable | 0 | the e-shop host stopped answering this client (connection error on repeat attempts); the one answer it gave was an 8.8 KB app shell with no product data |
 | 2B | blocked | 0 | robots.txt and product pages both answer 403 to this client |
 | Amazon Egypt | blocked | 0 | product page answers 503 to this client; robots.txt also disallows search paths |
 | Noon Egypt | blocked | 0 | noon.com/egypt-en does not answer this client at all |
@@ -116,10 +116,12 @@ stops using that endpoint for the rest of the run.
 The generic reader is already wired: a store needs product URLs in `seeds/tracked.csv`,
 a host mapping in `radar/stores.py` (`HOSTS`) and an entry in `radar/config.py`
 (`STORES`). The reader is JSON-LD first, then a page-text fallback for price and terms.
-Orange, WE and Compume answer with HTML that has no structured price, so each needs its
-own price selector; that is the work left for them. 2B, Amazon, Noon and Dubai Phone
-refuse this client outright, so they need a different route (a browser session) rather
-than a better parser.
+WE and Compume are now live through a per-store selector in `radar/selectors.py`
+(`EXTRACTORS` maps a store slug to a function that returns price, stock and any
+installment figure the page itself shows). Adding another markup-only store is one
+function there. Orange and Etisalat are not read at all: Orange serves an Angular app
+with no price in the HTML and no API base in its bundle, and the Etisalat e-shop host
+refuses this client outright.
 
 ### Installment capture on the phone operators
 Vodafone's e-shop page and Jumia's product page both advertise installment providers in

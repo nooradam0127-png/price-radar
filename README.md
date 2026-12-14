@@ -1,14 +1,14 @@
 # Price Radar
 
-A small, polite price crawler for five Egyptian retailers: B.TECH, Raya Shop, Elaraby
-Group, Jumia Egypt and Vodafone Egypt. Each run reads the tracked product pages, stores
+A small, polite price crawler for seven Egyptian retailers: B.TECH, Raya Shop, Elaraby
+Group, Jumia Egypt, Vodafone Egypt, WE Egypt and Compume. Each run reads the tracked product pages, stores
 one price snapshot per listing per day in SQLite, and prints a change report: a price
 move of 3% or more at the same seller, a stock flip, or a listing that stopped being
 buyable.
 
 `seeds/stores_status.csv` records which of the thirteen stores tested can be read this
 way and which cannot yet: four refuse a plain client (2B, Amazon Egypt, Noon Egypt,
-Dubai Phone), and Orange, WE, Etisalat and Compume publish no structured price.
+Dubai Phone), and Orange and Etisalat publish no readable price.
 
 It runs here on a GitHub Actions schedule, once an hour, and commits the price log
 back to this repository, so the price history lives in `data/price_radar.sqlite3`.
